@@ -418,7 +418,9 @@ class Storage extends \WpApp\BaseStorage {
         ), ARRAY_A );
 
         foreach ( $current_members as $member ) {
-            $events[] = $member;
+            if ( ! empty( $member['date'] ) ) {
+                $events[] = $member;
+            }
         }
 
         $historical_joins = $this->wpdb->get_results( $this->wpdb->prepare(
@@ -433,7 +435,9 @@ class Storage extends \WpApp\BaseStorage {
         ), ARRAY_A );
 
         foreach ( $historical_joins as $join ) {
-            $events[] = $join;
+            if ( ! empty( $join['date'] ) ) {
+                $events[] = $join;
+            }
 
             if ( $join['left_date'] ) {
                 $events[] = array(
@@ -744,7 +748,7 @@ class Storage extends \WpApp\BaseStorage {
             'slug' => $new_slug,
             'group_name' => $group_name,
             'activity_url_prefix' => $config['activity_url_prefix'] ?? '',
-            'type' => $config['type'] ?? 'team',
+            'type' => Group::normalize_type( $config['type'] ?? 'team' ),
             'parent_id' => $parent_id,
             'display_icon' => $config['display_icon'] ?? '',
             'sort_order' => $config['sort_order'] ?? 0,
@@ -1201,6 +1205,14 @@ class Storage extends \WpApp\BaseStorage {
         ) );
     }
 
+    public function migrate_social_groups() {
+        return $this->wpdb->update(
+            $this->wpdb->prefix . 'personal_crm_groups',
+            array( 'type' => 'group' ),
+            array( 'type' => 'social' )
+        );
+    }
+
     /**
      * Get group type by slug
      */
@@ -1209,7 +1221,7 @@ class Storage extends \WpApp\BaseStorage {
             "SELECT type FROM {$this->wpdb->prefix}personal_crm_groups WHERE slug = %s",
             $group_slug
         ) );
-        return $type ?: 'team';
+        return Group::normalize_type( $type );
     }
 
     /**

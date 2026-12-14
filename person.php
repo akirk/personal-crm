@@ -386,18 +386,16 @@ $is_alumni = ! empty( $person_data->category ) && stripos( $person_data->categor
 									}
 								}
 
+								$tenure = $crm->get_membership_tenure( $group );
 								$title = '';
-								if ( ! empty( $group['group_joined_date'] ) ) {
+								if ( $tenure ) {
 									$title = 'Joined ' . date( 'M j, Y', strtotime( $group['group_joined_date'] ) );
 								}
 								?>
 								<a href="<?php echo esc_url( $crm->build_url( 'group.php', array( 'group' => $group['slug'] ) ) ); ?>" class="group-badge"<?php if ( $title ) : ?> title="<?php echo htmlspecialchars( $title ); ?>"<?php endif; ?>>
 									<?php echo htmlspecialchars( $display_name ); ?>
-									<?php if ( ! empty( $group['group_joined_date'] ) ) : ?>
-										<?php $tenure = $crm->format_tenure( $group['group_joined_date'] ); ?>
-										<?php if ( $tenure ) : ?>
-											<small style="font-weight: normal; opacity: 0.8;"> · <?php echo htmlspecialchars( $tenure ); ?></small>
-										<?php endif; ?>
+									<?php if ( $tenure ) : ?>
+										<small style="font-weight: normal; opacity: 0.8;"> · <?php echo htmlspecialchars( $tenure ); ?></small>
 									<?php endif; ?>
 								</a>
 							<?php endforeach; ?>
@@ -412,13 +410,14 @@ $is_alumni = ! empty( $person_data->category ) && stripos( $person_data->categor
 									}
 								}
 
+								$show_dates = ! $crm->is_social_group( $group['slug'], $group['type'] ?? null );
 								$start_year = ! empty( $group['group_joined_date'] ) ? date( 'Y', strtotime( $group['group_joined_date'] ) ) : '?';
 								$end_year = ! empty( $group['group_left_date'] ) ? date( 'Y', strtotime( $group['group_left_date'] ) ) : '?';
 								$date_range = $start_year === $end_year ? $start_year : $start_year . '–' . $end_year;
 
 								// Build tooltip: joindate - leavedate (duration)
 								$tooltip = '';
-								if ( ! empty( $group['group_joined_date'] ) && ! empty( $group['group_left_date'] ) ) {
+								if ( $show_dates && ! empty( $group['group_joined_date'] ) && ! empty( $group['group_left_date'] ) ) {
 									$join_date = date( 'M j, Y', strtotime( $group['group_joined_date'] ) );
 									$leave_date = date( 'M j, Y', strtotime( $group['group_left_date'] ) );
 
@@ -439,7 +438,9 @@ $is_alumni = ! empty( $person_data->category ) && stripos( $person_data->categor
 								?>
 								<a href="<?php echo esc_url( $crm->build_url( 'group.php', array( 'group' => $group['slug'] ) ) ); ?>" class="group-badge group-badge-historical" title="<?php echo htmlspecialchars( $tooltip ); ?>">
 									<?php echo htmlspecialchars( $display_name ); ?>
-									<small style="font-weight: normal; opacity: 0.8;"> · <?php echo htmlspecialchars( $date_range ); ?></small>
+									<?php if ( $show_dates ) : ?>
+										<small style="font-weight: normal; opacity: 0.8;"> · <?php echo htmlspecialchars( $date_range ); ?></small>
+									<?php endif; ?>
 								</a>
 							<?php endforeach; ?>
 						</div>

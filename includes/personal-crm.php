@@ -594,7 +594,11 @@ class PersonalCrm {
     /**
      * Check if a group is configured as a social group
      */
-    public function is_social_group( $group_slug ) {
+    public function is_social_group( $group_slug, $known_type = null ) {
+        // Membership rows already include the group type. Avoid a query per member.
+        if ( $known_type !== null ) {
+            return Group::normalize_type( $known_type ) === 'group';
+        }
         if ( empty( $group_slug ) ) {
             return false;
         }
@@ -1443,6 +1447,22 @@ class PersonalCrm {
         } );
 
         return $all_events;
+    }
+
+    public function get_membership_tenure( $membership ) {
+        if ( empty( $membership['group_joined_date'] ) || $this->is_social_group( $membership['slug'], $membership['type'] ?? null ) ) {
+            return '';
+        }
+        return $this->format_tenure( $membership['group_joined_date'] );
+    }
+
+    public function get_member_tenure( $member, $group_id ) {
+        foreach ( $member->groups ?? array() as $membership ) {
+            if ( $membership['id'] == $group_id && empty( $membership['group_left_date'] ) ) {
+                return $this->get_membership_tenure( $membership );
+            }
+        }
+        return '';
     }
 
     public function format_tenure( $join_date ) {

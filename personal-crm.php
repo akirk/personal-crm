@@ -135,6 +135,9 @@ if ( defined( 'WPINC' ) ) {
     add_action( 'plugins_loaded', function() {
         global $wpdb;
         $storage = new Storage( $wpdb );
+        if ( ! get_option( 'personal_crm_social_groups_migrated' ) && false !== $storage->migrate_social_groups() ) {
+            update_option( 'personal_crm_social_groups_migrated', 1 );
+        }
         PersonalCrm::set_storage( $storage );
         PersonalCrm::get_instance();
         \PersonalCRM\register_abilities();
