@@ -68,6 +68,10 @@ function personal_crm_activate() {
 			'show_wp_logo'                 => true,
 			'show_site_name'               => true,
 			'app_name'                     => 'Personal CRM',
+			'app_icon'                     => 'dashicons-id-alt',
+			'app_icon_background'          => 'linear-gradient(135deg, #4776e6, #8e54e9)',
+			'app_icon_color'               => '#fff',
+			'app_icon_shadow'              => true,
 			'require_capability'           => 'read',
 			'clear_admin_bar'              => false,
 		)
