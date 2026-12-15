@@ -779,6 +779,10 @@ class ExportImport {
             // Remove metadata fields
             unset( $record['_table'], $record['id'] );
 
+            if ( 'personal_crm_groups' === $table_name ) {
+                $record['type'] = Group::normalize_type( $record['type'] ?? 'team' );
+            }
+
             // Remap foreign keys - skip record if mapping fails (orphaned references)
             $remap_failed = false;
             foreach ( $config['foreign_keys'] ?? array() as $column => $reference ) {

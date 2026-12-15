@@ -233,7 +233,7 @@ function register_crm_abilities() {
 
 	wp_register_ability( 'personal-crm/list-groups', array(
 		'label'       => __( 'List Groups', 'personal-crm' ),
-		'description' => __( 'Returns all groups in the CRM with their slug, name, type, and member count.', 'personal-crm' ),
+		'description' => __( 'Returns all groups in the CRM with their slug, name, type ("team" for Work or "group" for Personal), and member count.', 'personal-crm' ),
 		'category'    => 'personal-crm',
 		'output_schema' => array(
 			'type'  => 'array',
@@ -242,7 +242,7 @@ function register_crm_abilities() {
 				'properties' => array(
 					'slug'         => array( 'type' => 'string', 'description' => 'Unique identifier for the group' ),
 					'name'         => array( 'type' => 'string' ),
-					'type'         => array( 'type' => 'string', 'description' => 'e.g. team, social, family' ),
+					'type'         => array( 'type' => 'string', 'enum' => array( 'team', 'group' ), 'description' => '"team" for Work or "group" for Personal' ),
 					'icon'         => array( 'type' => 'string' ),
 					'member_count' => array( 'type' => 'integer' ),
 					'parent_slug'  => array( 'type' => 'string', 'description' => 'Slug of parent group, or empty if top-level' ),
@@ -263,7 +263,7 @@ function register_crm_abilities() {
 
 	wp_register_ability( 'personal-crm/create-group', array(
 		'label'       => __( 'Create Group', 'personal-crm' ),
-		'description' => __( 'Create a new group in the CRM. Returns the slug of the created group, which can be used to assign people to it.', 'personal-crm' ),
+		'description' => __( 'Create a Personal group (default) or a Work team in the CRM. Returns the slug of the created group, which can be used to assign people to it.', 'personal-crm' ),
 		'category'    => 'personal-crm',
 		'input_schema' => array(
 			'type'       => 'object',
@@ -271,9 +271,9 @@ function register_crm_abilities() {
 				'name' => array( 'type' => 'string', 'description' => 'Display name of the group', 'minLength' => 1 ),
 				'type' => array(
 					'type'        => 'string',
-					'description' => 'Group type: "team" for work groups, "social" for friend/family circles',
-					'enum'        => array( 'team', 'social' ),
-					'default'     => 'social',
+					'description' => 'Use "team" for Work or "group" for Personal (default). The legacy alias "social" is accepted for Personal.',
+					'enum'        => array( 'team', 'group', 'social' ),
+					'default'     => 'group',
 				),
 				'icon'      => array( 'type' => 'string', 'description' => 'Optional emoji icon, e.g. "🏠"' ),
 				'parent_slug' => array( 'type' => 'string', 'description' => 'Slug of parent group to nest under (optional)' ),
@@ -293,7 +293,7 @@ function register_crm_abilities() {
 		'meta' => array(
 			'show_in_rest' => true,
 			'annotations'  => array(
-				'instructions' => 'Call list-groups first to check whether the group already exists. Only call this if no matching group is found. Use type "social" for family/friend/neighbourhood groups, "team" for work/project groups. The returned slug is what you pass to assign-person-to-group.',
+				'instructions' => 'Call list-groups first to check whether the group already exists. Only call this if no matching group is found. Use type "group" for family/friend/neighbourhood groups, "team" for work/project groups. The returned slug is what you pass to assign-person-to-group.',
 				'readonly'     => false,
 				'destructive'  => false,
 				'idempotent'   => false,
@@ -352,7 +352,7 @@ function register_crm_abilities() {
 							'note'     => array( 'type' => 'string', 'description' => 'Initial note to attach' ),
 							'groups'   => array(
 								'type'        => 'array',
-								'description' => 'Group slugs to assign this person to (from list-groups or create-group)',
+								'description' => 'Group slugs from list-groups or create-group. Membership start dates are left unknown.',
 								'items'       => array( 'type' => 'string' ),
 							),
 						) ),
@@ -670,7 +670,7 @@ function ability_list_groups() {
 		return array(
 			'slug'         => $g['slug'],
 			'name'         => $g['group_name'],
-			'type'         => $g['type'] ?? '',
+			'type'         => Group::normalize_type( $g['type'] ?? 'team' ),
 			'icon'         => $g['display_icon'] ?? '',
 			'member_count' => (int) $g['member_count'],
 			'parent_slug'  => $g['parent_id'] ? ( $slug_by_id[ $g['parent_id'] ] ?? '' ) : '',
@@ -721,7 +721,7 @@ function ability_create_group( $input ) {
 	$storage = $crm->storage;
 
 	$name = sanitize_text_field( $input['name'] );
-	$type = sanitize_text_field( $input['type'] ?? 'social' );
+	$type = Group::normalize_type( $input['type'] ?? 'group' );
 	$icon = sanitize_text_field( $input['icon'] ?? '' );
 
 	// Build base slug from name.
@@ -832,7 +832,7 @@ function ability_add_people( $input ) {
 			foreach ( $entry['groups'] as $group_slug ) {
 				$group = $storage->get_group( sanitize_text_field( $group_slug ) );
 				if ( $group ) {
-					$storage->add_person_to_group( $person_id, $group->id, 'default' );
+					$storage->add_person_to_group( $person_id, $group->id, null );
 				}
 			}
 		}
