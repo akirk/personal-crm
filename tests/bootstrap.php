@@ -48,6 +48,7 @@ if ( ! function_exists( 'wp_register_ability_category' ) ) {
 if ( ! function_exists( 'wp_register_ability' ) ) {
 	function wp_register_ability( $slug, $args ) {
 		$GLOBALS['test_abilities'][ $slug ] = $args;
+		$GLOBALS['test_registered_abilities'][ $slug ] = $args;
 	}
 }
 
