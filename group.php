@@ -135,16 +135,7 @@ do_action( 'personal_crm_team_dashboard_init', $group_data, $current_group );
 							<ul class="people-list">
 								<?php foreach ( $members as $username => $member ) : ?>
 									<?php
-									$member_group_join_date = null;
-									if ( ! empty( $member->groups ) ) {
-										foreach ( $member->groups as $group ) {
-											if ( $group['id'] == $group_data->id ) {
-												$member_group_join_date = $group['group_joined_date'] ?? null;
-												break;
-											}
-										}
-									}
-									$tenure = $member_group_join_date ? $crm->format_tenure( $member_group_join_date ) : '';
+									$tenure = $crm->get_member_tenure( $member, $group_data->id );
 									?>
 									<li>
 										<div class="person-row-container">
@@ -199,16 +190,7 @@ do_action( 'personal_crm_team_dashboard_init', $group_data, $current_group );
 						<ul class="people-list">
 							<?php foreach ( $child_members as $username => $leader ) : ?>
 								<?php
-								$leader_group_join_date = null;
-								if ( ! empty( $leader->groups ) ) {
-									foreach ( $leader->groups as $group ) {
-										if ( $group['id'] == $child_group_obj->id ) {
-											$leader_group_join_date = $group['group_joined_date'] ?? null;
-											break;
-										}
-									}
-								}
-								$leader_tenure = $leader_group_join_date ? $crm->format_tenure( $leader_group_join_date ) : '';
+								$leader_tenure = $crm->get_member_tenure( $leader, $child_group_obj->id );
 								?>
 								<li>
 									<div class="person-row-container">

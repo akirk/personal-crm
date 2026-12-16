@@ -43,6 +43,10 @@ class PersonalCrm {
                 'show_wp_logo' => true,
                 'show_site_name' => true,
                 'app_name' => 'Personal CRM',
+                'app_icon' => 'dashicons-id-alt',
+                'app_icon_background' => 'linear-gradient(135deg, #4776e6, #8e54e9)',
+                'app_icon_color' => '#fff',
+                'app_icon_shadow' => true,
                 'require_capability' => 'read',  // Require login
                 'clear_admin_bar' => false
             ]
@@ -75,11 +79,7 @@ class PersonalCrm {
             $this->app->init();
         }
 
-        wp_app_enqueue_style( 'personal-crm-style', plugin_dir_url( PERSONAL_CRM_PLUGIN_FILE ) . 'assets/style.css', [], '1.0', 'personal-crm' );
-        wp_app_enqueue_style( 'personal-crm-cmd-k', plugin_dir_url( PERSONAL_CRM_PLUGIN_FILE ) . 'assets/cmd-k.css', [], '1.0', 'personal-crm' );
-        wp_app_enqueue_script( 'personal-crm-cmd-k', plugin_dir_url( PERSONAL_CRM_PLUGIN_FILE ) . 'assets/cmd-k.js', [ 'jquery' ], '1.0', true, 'personal-crm' );
-        wp_app_enqueue_script( 'personal-crm-script', plugin_dir_url( PERSONAL_CRM_PLUGIN_FILE ) . 'assets/script.js', [ 'jquery' ], '1.0', true, 'personal-crm' );
-        wp_app_enqueue_script( 'personal-crm-local-llm', plugin_dir_url( PERSONAL_CRM_PLUGIN_FILE ) . 'assets/local-llm.js', [], '1.0', true, 'personal-crm' );
+        add_action( 'wp_enqueue_scripts', [ $this, 'enqueue_assets' ] );
 
         // Register core tables for export/import before firing the loaded action
         $this->register_core_export_tables();
@@ -99,6 +99,14 @@ class PersonalCrm {
             // Register settings
             add_action( 'admin_init', [ $this, 'admin_settings' ] );
         }
+    }
+
+    public function enqueue_assets() {
+        wp_app_enqueue_style( 'personal-crm-style', plugin_dir_url( PERSONAL_CRM_PLUGIN_FILE ) . 'assets/style.css', [], '1.0', 'personal-crm' );
+        wp_app_enqueue_style( 'personal-crm-cmd-k', plugin_dir_url( PERSONAL_CRM_PLUGIN_FILE ) . 'assets/cmd-k.css', [], '1.0', 'personal-crm' );
+        wp_app_enqueue_script( 'personal-crm-cmd-k', plugin_dir_url( PERSONAL_CRM_PLUGIN_FILE ) . 'assets/cmd-k.js', [ 'jquery' ], '1.0', true, 'personal-crm' );
+        wp_app_enqueue_script( 'personal-crm-script', plugin_dir_url( PERSONAL_CRM_PLUGIN_FILE ) . 'assets/script.js', [ 'jquery' ], '1.0', true, 'personal-crm' );
+        wp_app_enqueue_script( 'personal-crm-local-llm', plugin_dir_url( PERSONAL_CRM_PLUGIN_FILE ) . 'assets/local-llm.js', [], '1.0', true, 'personal-crm' );
     }
 
     private function setup_routes() {
@@ -590,7 +598,11 @@ class PersonalCrm {
     /**
      * Check if a group is configured as a social group
      */
-    public function is_social_group( $group_slug ) {
+    public function is_social_group( $group_slug, $known_type = null ) {
+        // Membership rows already include the group type. Avoid a query per member.
+        if ( $known_type !== null ) {
+            return Group::normalize_type( $known_type ) === 'group';
+        }
         if ( empty( $group_slug ) ) {
             return false;
         }
@@ -1443,6 +1455,22 @@ class PersonalCrm {
         } );
 
         return $all_events;
+    }
+
+    public function get_membership_tenure( $membership ) {
+        if ( empty( $membership['group_joined_date'] ) || $this->is_social_group( $membership['slug'], $membership['type'] ?? null ) ) {
+            return '';
+        }
+        return $this->format_tenure( $membership['group_joined_date'] );
+    }
+
+    public function get_member_tenure( $member, $group_id ) {
+        foreach ( $member->groups ?? array() as $membership ) {
+            if ( $membership['id'] == $group_id && empty( $membership['group_left_date'] ) ) {
+                return $this->get_membership_tenure( $membership );
+            }
+        }
+        return '';
     }
 
     public function format_tenure( $join_date ) {

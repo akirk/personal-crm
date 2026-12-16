@@ -68,6 +68,10 @@ function personal_crm_activate() {
 			'show_wp_logo'                 => true,
 			'show_site_name'               => true,
 			'app_name'                     => 'Personal CRM',
+			'app_icon'                     => 'dashicons-id-alt',
+			'app_icon_background'          => 'linear-gradient(135deg, #4776e6, #8e54e9)',
+			'app_icon_color'               => '#fff',
+			'app_icon_shadow'              => true,
 			'require_capability'           => 'read',
 			'clear_admin_bar'              => false,
 		)
@@ -138,6 +142,9 @@ if ( defined( 'WPINC' ) ) {
         if ( get_option( 'personal_crm_version' ) !== PERSONAL_CRM_PLUGIN_VERSION ) {
             $storage->update_groups_schema();
             update_option( 'personal_crm_version', PERSONAL_CRM_PLUGIN_VERSION );
+        }
+        if ( ! get_option( 'personal_crm_social_groups_migrated' ) && false !== $storage->migrate_social_groups() ) {
+            update_option( 'personal_crm_social_groups_migrated', 1 );
         }
         PersonalCrm::set_storage( $storage );
         PersonalCrm::get_instance();

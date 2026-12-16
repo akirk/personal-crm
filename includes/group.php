@@ -43,12 +43,16 @@ class Group {
 		return self::$current_group ? self::$current_group->slug : null;
 	}
 
+	public static function normalize_type( $type ) {
+		return in_array( $type, array( 'group', 'social' ), true ) ? 'group' : 'team';
+	}
+
 	public function __construct( $data, $storage ) {
 		$this->storage = $storage;
 		$this->id = $data['id'];
 		$this->slug = $data['slug'];
 		$this->group_name = $data['group_name'];
-		$this->type = $data['type'] ?? 'team';
+		$this->type = self::normalize_type( $data['type'] ?? 'team' );
 		$this->parent_id = $data['parent_id'] ?? null;
 		$this->activity_url_prefix = $data['activity_url_prefix'] ?? '';
 		$this->display_icon = $data['display_icon'] ?? '';
